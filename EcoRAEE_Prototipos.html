@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoRAEE v2 — Sistema de Gestión RAEE · Dos Roles</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --green: #267D4E; --green-dark: #166035; --green-light: #EAF3DE;
+  --amber: #F7B324; --amber-light: #FAEEDA;
+  --blue: #2563EB; --blue-light: #EFF6FF;
+  --purple: #7C3AED; --purple-light: #F5F3FF;
+  --red: #DC2626; --red-light: #FEF2F2;
+  --bg: #F3F4F6; --white: #FFFFFF;
+  --text: #111827; --muted: #6B7280; --border: #E5E7EB;
+  --sidebar-w: 230px;
+}
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #D1D5DB; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:20px; gap:16px; }
+
+/* ROLE SELECTOR */
+.role-selector { display:flex; gap:0; background:#fff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,0.1); overflow:hidden; }
+.role-btn { padding:14px 24px; border:none; font-size:13px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:8px; transition:all 0.15s; background:transparent; color:#6B7280; border-right:1px solid var(--border); }
+.role-btn:last-child { border-right:none; }
+.role-btn.citizen.active { background:#EAF3DE; color:var(--green); }
+.role-btn.admin.active { background:#EFF6FF; color:var(--blue); }
+.role-tag { font-size:9px; padding:2px 7px; border-radius:10px; font-weight:700; }
+.role-tag.citizen { background:var(--green-light); color:var(--green); }
+.role-tag.admin { background:var(--blue-light); color:var(--blue); }
+
+/* SCREEN TABS */
+.screen-tabs { display:flex; gap:6px; background:#fff; padding:6px; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+.tab-btn { padding:7px 14px; border-radius:7px; border:none; font-size:12px; font-weight:600; cursor:pointer; background:transparent; color:#6B7280; transition:all 0.12s; white-space:nowrap; }
+.tab-btn.active.citizen { background:var(--green); color:#fff; }
+.tab-btn.active.admin { background:var(--blue); color:#fff; }
+.tab-btn:hover:not(.active) { background:#F3F4F6; }
+
+/* APP SHELL */
+.app-shell { width:1280px; height:800px; display:flex; border-radius:16px; overflow:hidden; box-shadow:0 24px 64px rgba(0,0,0,0.22); }
+.screen { display:none; width:100%; height:100%; }
+.screen.active { display:flex; }
+
+/* SIDEBAR - CITIZEN */
+.sidebar-c { width:var(--sidebar-w); min-width:var(--sidebar-w); background:var(--green-dark); display:flex; flex-direction:column; }
+.sidebar-c .s-logo { padding:20px 18px 14px; border-bottom:1px solid rgba(255,255,255,0.1); }
+.sidebar-c .s-logo h2 { font-size:15px; font-weight:800; color:#fff; }
+.sidebar-c .s-logo span { font-size:10px; color:rgba(255,255,255,0.45); }
+.sidebar-c .nav { flex:1; padding:10px 0; }
+.sidebar-c .nav-lbl { font-size:9px; font-weight:700; color:rgba(255,255,255,0.3); letter-spacing:1px; text-transform:uppercase; padding:0 18px; margin:12px 0 4px; }
+.sidebar-c .nav-i { display:flex; align-items:center; gap:9px; padding:9px 18px; font-size:12px; color:rgba(255,255,255,0.6); cursor:pointer; border-left:3px solid transparent; transition:all 0.1s; }
+.sidebar-c .nav-i:hover { color:rgba(255,255,255,0.9); background:rgba(255,255,255,0.05); }
+.sidebar-c .nav-i.on { color:#fff; background:rgba(255,255,255,0.1); border-left-color:var(--amber); font-weight:600; }
+.sidebar-c .s-foot { padding:12px 18px; border-top:1px solid rgba(255,255,255,0.1); }
+.avatar { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#fff; flex-shrink:0; }
+.av-c { background:var(--green); }
+.av-a { background:var(--blue); }
+
+/* SIDEBAR - ADMIN */
+.sidebar-a { width:var(--sidebar-w); min-width:var(--sidebar-w); background:#1E3A5F; display:flex; flex-direction:column; }
+.sidebar-a .s-logo { padding:20px 18px 14px; border-bottom:1px solid rgba(255,255,255,0.1); }
+.sidebar-a .s-logo h2 { font-size:15px; font-weight:800; color:#fff; }
+.sidebar-a .s-logo .role-badge { display:inline-block; margin-top:4px; font-size:9px; font-weight:700; background:#2563EB; color:#fff; padding:2px 7px; border-radius:8px; }
+.sidebar-a .nav { flex:1; padding:10px 0; }
+.sidebar-a .nav-lbl { font-size:9px; font-weight:700; color:rgba(255,255,255,0.3); letter-spacing:1px; text-transform:uppercase; padding:0 18px; margin:12px 0 4px; }
+.sidebar-a .nav-i { display:flex; align-items:center; gap:9px; padding:9px 18px; font-size:12px; color:rgba(255,255,255,0.6); cursor:pointer; border-left:3px solid transparent; transition:all 0.1s; }
+.sidebar-a .nav-i:hover { color:rgba(255,255,255,0.9); background:rgba(255,255,255,0.05); }
+.sidebar-a .nav-i.on { color:#fff; background:rgba(37,99,235,0.25); border-left-color:#60A5FA; font-weight:600; }
+.sidebar-a .s-foot { padding:12px 18px; border-top:1px solid rgba(255,255,255,0.1); }
+
+/* MAIN */
+.main { flex:1; background:var(--bg); display:flex; flex-direction:column; overflow:hidden; }
+.topbar { background:var(--white); border-bottom:1px solid var(--border); padding:14px 22px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+.topbar h1 { font-size:17px; font-weight:800; color:var(--text); }
+.topbar p { font-size:11px; color:var(--muted); margin-top:1px; }
+.content { flex:1; overflow-y:auto; padding:18px 22px; }
+
+/* REUSABLE COMPONENTS */
+.card { background:var(--white); border-radius:12px; border:1px solid var(--border); padding:16px; }
+.card-title { font-size:13px; font-weight:700; color:var(--text); padding-bottom:10px; border-bottom:1px solid var(--border); margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; }
+.g4 { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:14px; }
+.g3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.g2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.g2-r { display:grid; grid-template-columns:1fr 340px; gap:14px; }
+.stat { background:var(--white); border-radius:12px; border:1px solid var(--border); padding:14px; border-left:4px solid var(--green); }
+.stat.amber { border-left-color:var(--amber); }
+.stat.blue { border-left-color:var(--blue); }
+.stat.purple { border-left-color:var(--purple); }
+.stat.red { border-left-color:var(--red); }
+.stat-val { font-size:22px; font-weight:800; color:var(--text); }
+.stat-lbl { font-size:10px; color:var(--muted); margin-top:3px; }
+.chip { display:inline-flex; align-items:center; padding:3px 8px; border-radius:10px; font-size:10px; font-weight:700; }
+.chip.green { background:var(--green-light); color:#166035; }
+.chip.amber { background:var(--amber-light); color:#92400E; }
+.chip.red { background:var(--red-light); color:#991B1B; }
+.chip.blue { background:var(--blue-light); color:#1D4ED8; }
+.chip.purple { background:var(--purple-light); color:#5B21B6; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { text-align:left; padding:8px 10px; font-size:10px; font-weight:700; color:var(--muted); background:#F9FAFB; border-bottom:1px solid var(--border); text-transform:uppercase; letter-spacing:0.5px; }
+td { padding:10px; border-bottom:1px solid var(--border); color:var(--text); }
+tr:last-child td { border-bottom:none; }
+.btn { padding:9px 16px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; border:none; transition:all 0.12s; }
+.btn-green { background:var(--green); color:#fff; }
+.btn-green:hover { background:var(--green-dark); }
+.btn-blue { background:var(--blue); color:#fff; }
+.btn-blue:hover { background:#1D4ED8; }
+.btn-outline-green { background:transparent; color:var(--green); border:1.5px solid var(--green); }
+.btn-outline-blue { background:transparent; color:var(--blue); border:1.5px solid var(--blue); }
+.btn-sm { padding:5px 11px; font-size:11px; }
+.btn-red { background:var(--red); color:#fff; }
+.input-lbl { font-size:11px; font-weight:600; color:var(--muted); margin-bottom:4px; display:block; }
+.input { width:100%; padding:9px 11px; border:1.5px solid var(--border); border-radius:8px; font-size:12px; color:var(--text); background:#F9FAFB; outline:none; }
+.input:focus, .input.active { border-color:var(--green); background:#fff; }
+.input.admin-focus { border-color:var(--blue); background:#fff; }
+.progress-bar { height:8px; background:#E5E7EB; border-radius:4px; overflow:hidden; }
+.progress-fill-g { height:100%; background:var(--green); border-radius:4px; }
+.progress-fill-b { height:100%; background:var(--blue); border-radius:4px; }
+
+/* ---- LOGIN SHARED ---- */
+.login-split { display:flex; width:100%; height:100%; }
+.login-panel { width:400px; min-width:400px; display:flex; flex-direction:column; justify-content:space-between; padding:0; }
+.login-panel.c-panel { background:var(--green-dark); }
+.login-panel.a-panel { background:#1E3A5F; }
+.login-form { flex:1; background:#fff; display:flex; align-items:center; justify-content:center; }
+.form-box { width:380px; }
+.social-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.social-btn { padding:10px; border:1.5px solid var(--border); border-radius:8px; background:#fff; font-size:12px; font-weight:600; cursor:pointer; color:var(--text); }
+.divider-row { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:11px; margin:14px 0; }
+.divider-row::before, .divider-row::after { content:''; flex:1; height:1px; background:var(--border); }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+/* ---- MAP AREA ---- */
+.map-area { background:#C9DFC5; border-radius:10px; position:relative; overflow:hidden; }
+.road-h { position:absolute; height:7px; width:100%; background:#D1CEC7; }
+.road-v { position:absolute; width:7px; height:100%; background:#D1CEC7; }
+.pin { position:absolute; transform:translate(-50%,-100%); display:flex; flex-direction:column; align-items:center; }
+.pin-dot { width:14px; height:14px; border-radius:50%; background:var(--green); border:2.5px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,0.2); }
+.pin-dot.user { background:var(--blue); }
+.pin-dot.admin-pt { background:var(--purple); }
+.pin-lbl { background:#fff; border-radius:4px; padding:2px 6px; font-size:9px; font-weight:700; color:var(--green); white-space:nowrap; box-shadow:0 2px 5px rgba(0,0,0,0.1); margin-bottom:2px; }
+
+/* ---- ADMIN SPECIFIC ---- */
+.status-pill { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:12px; font-size:11px; font-weight:700; }
+.sp-green { background:var(--green-light); color:#166035; }
+.sp-amber { background:var(--amber-light); color:#92400E; }
+.sp-red { background:var(--red-light); color:#991B1B; }
+.sp-blue { background:var(--blue-light); color:#1D4ED8; }
+.raee-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+.cat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:12px; }
+.cat-btn { border:1.5px solid var(--border); border-radius:8px; padding:8px 6px; text-align:center; font-size:10px; font-weight:600; color:var(--muted); background:#F9FAFB; cursor:pointer; }
+.cat-btn.on { border-color:var(--blue); background:var(--blue-light); color:var(--blue); }
+.id-card { background:linear-gradient(135deg, #1E3A5F, #2563EB); border-radius:12px; padding:16px; color:#fff; margin-bottom:12px; }
+.timeline { display:flex; flex-direction:column; gap:0; }
+.tl-item { display:flex; gap:10px; padding-bottom:14px; position:relative; }
+.tl-item:not(:last-child)::after { content:''; position:absolute; left:11px; top:22px; width:1px; height:calc(100% - 10px); background:var(--border); }
+.tl-dot { width:22px; height:22px; border-radius:50%; background:var(--blue); display:flex; align-items:center; justify-content:center; flex-shrink:0; z-index:1; }
+.tl-dot.done { background:var(--green); }
+.tl-dot.pending { background:var(--amber); }
+.queue-item { background:var(--white); border:1.5px solid var(--border); border-radius:10px; padding:12px 14px; display:flex; align-items:center; gap:12px; margin-bottom:8px; transition:border-color 0.1s; }
+.queue-item.urgent { border-color:var(--red); background:#FFF5F5; }
+.queue-item.new { border-color:var(--blue); background:#F0F7FF; }
+</style>
+</head>
+<body>
+
+<!-- ROLE SELECTOR -->
+<div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+  <p style="font-size:11px;font-weight:700;color:#6B7280;letter-spacing:1px;text-transform:uppercase;">Selecciona el rol del usuario</p>
+  <div class="role-selector">
+    <button class="role-btn citizen active" onclick="setRole('citizen')">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Ciudadano / Usuario</span>
+      <span class="role-tag citizen">PÚBLICO</span>
+    </button>
+    <button class="role-btn admin" onclick="setRole('admin')">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span>Administrador de Punto</span>
+      <span class="role-tag admin">OPERADOR</span>
+    </button>
+  </div>
+</div>
+
+<!-- SCREEN TABS (dynamic) -->
+<div id="citizen-tabs" class="screen-tabs">
+  <button class="tab-btn citizen active" onclick="showC(0)">🔐 Login</button>
+  <button class="tab-btn citizen" onclick="showC(1)">🏠 Mi Panel</button>
+  <button class="tab-btn citizen" onclick="showC(2)">🗺 Mapa de Puntos</button>
+  <button class="tab-btn citizen" onclick="showC(3)">📜 Mis Entregas</button>
+  <button class="tab-btn citizen" onclick="showC(4)">🏆 Recompensas</button>
+</div>
+<div id="admin-tabs" class="screen-tabs" style="display:none;">
+  <button class="tab-btn admin active" onclick="showA(0)">🔐 Login Admin</button>
+  <button class="tab-btn admin" onclick="showA(1)">📊 Panel Punto</button>
+  <button class="tab-btn admin" onclick="showA(2)">➕ Registrar RAEE</button>
+  <button class="tab-btn admin" onclick="showA(3)">📋 Inventario RAEE</button>
+  <button class="tab-btn admin" onclick="showA(4)">👥 Usuarios / Puntos</button>
+</div>
+
+<div class="app-shell">
+
+<!-- ====================== CITIZEN SCREENS ====================== -->
+
+<!-- C0: LOGIN CIUDADANO -->
+<div class="screen active" id="c0">
+  <div class="login-split">
+    <div class="login-panel c-panel">
+      <div style="padding:44px 36px;">
+        <div style="width:50px;height:50px;background:var(--amber);border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:20px;">
+          <svg width="26" height="26" fill="none" stroke="#fff" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        </div>
+        <h2 style="font-size:24px;font-weight:800;color:#fff;margin-bottom:6px;">EcoRAEE</h2>
+        <p style="font-size:13px;color:rgba(255,255,255,0.6);margin-bottom:36px;line-height:1.6;">Portal Ciudadano — Consulta puntos de recolección y gestiona tus recompensas</p>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;align-items:flex-start;gap:10px;"><div style="width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;"><svg width="12" height="12" fill="none" stroke="#fff" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div><p style="font-size:13px;color:rgba(255,255,255,0.82);line-height:1.5;">Localiza los puntos de recolección RAEE certificados más cercanos</p></div>
+          <div style="display:flex;align-items:flex-start;gap:10px;"><div style="width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;"><svg width="12" height="12" fill="none" stroke="#fff" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div><p style="font-size:13px;color:rgba(255,255,255,0.82);line-height:1.5;">Consulta el historial de tus entregas registradas por los administradores</p></div>
+          <div style="display:flex;align-items:flex-start;gap:10px;"><div style="width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;"><svg width="12" height="12" fill="none" stroke="#fff" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div><p style="font-size:13px;color:rgba(255,255,255,0.82);line-height:1.5;">Acumula puntos automáticamente y canjéalos por recompensas reales</p></div>
+        </div>
+      </div>
+      <div style="padding:20px 36px;background:rgba(0,0,0,0.15);">
+        <p style="font-size:10px;color:rgba(255,255,255,0.4);margin-bottom:4px;">¿Eres administrador de un punto?</p>
+        <button onclick="setRole('admin')" style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.7);background:transparent;border:1px solid rgba(255,255,255,0.2);padding:7px 14px;border-radius:7px;cursor:pointer;">Ir al Portal Administrador →</button>
+      </div>
+    </div>
+    <div class="login-form">
+      <div class="form-box">
+        <p style="font-size:10px;font-weight:700;color:var(--green);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">Portal Ciudadano</p>
+        <h2 style="font-size:22px;font-weight:800;color:var(--text);margin-bottom:4px;">Bienvenido a EcoRAEE</h2>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:24px;">Inicia sesión para ver tus puntos y recompensas</p>
+        <div style="margin-bottom:12px;"><label class="input-lbl">Correo electrónico</label><input class="input active" type="email" value="leonardo@gmail.com"></div>
+        <div style="margin-bottom:8px;"><label class="input-lbl">Contraseña</label><input class="input" type="password" value="pass123"></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:20px;"><label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);"><input type="checkbox" checked> Recordarme</label><span style="font-size:11px;color:var(--green);font-weight:600;cursor:pointer;">¿Olvidaste tu contraseña?</span></div>
+        <button class="btn btn-green" onclick="showC(1)" style="width:100%;padding:12px;font-size:14px;margin-bottom:14px;">Ingresar como Ciudadano</button>
+        <div class="divider-row">o regístrate con</div>
+        <div class="social-row">
+          <button class="social-btn">G &nbsp; Google</button>
+          <button class="social-btn">Crear cuenta nueva</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- C1: PANEL CIUDADANO -->
+<div class="screen" id="c1">
+  <div class="sidebar-c">
+    <div class="s-logo"><h2>♻ EcoRAEE</h2><span>Portal Ciudadano</span></div>
+    <div class="nav">
+      <div class="nav-lbl">Mi cuenta</div>
+      <div class="nav-i on" onclick="showC(1)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Mi Panel</div>
+      <div class="nav-i" onclick="showC(2)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 010 16c-4 0-8-4-8-8a8 8 0 018-8z"/></svg>Mapa de Puntos</div>
+      <div class="nav-i" onclick="showC(3)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Mis Entregas</div>
+      <div class="nav-i" onclick="showC(4)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2l3 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>Recompensas</div>
+      <div class="nav-lbl">Cuenta</div>
+      <div class="nav-i"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Mi Perfil</div>
+    </div>
+    <div class="s-foot"><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-c">LC</div><div><div style="font-size:12px;font-weight:700;color:#fff;">Leonardo C.</div><div style="font-size:10px;color:rgba(255,255,255,0.45);">Eco-Pro · 1,250 pts</div></div></div></div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <div><h1>Mi Panel</h1><p>Lunes, 4 de mayo de 2026 · Cali, Colombia</p></div>
+      <div style="display:flex;align-items:center;gap:10px;"><span style="background:var(--green);color:#fff;font-size:12px;font-weight:700;padding:5px 12px;border-radius:16px;">⭐ 1,250 pts</span></div>
+    </div>
+    <div class="content">
+      <!-- INFO BANNER -->
+      <div style="background:var(--blue-light);border:1px solid #BFDBFE;border-radius:10px;padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;gap:12px;">
+        <svg width="20" height="20" fill="none" stroke="#2563EB" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <p style="font-size:12px;color:#1D4ED8;"><strong>¿Cómo funciona?</strong> Lleva tu dispositivo a un punto de recolección certificado. El administrador del punto registrará tu entrega y los puntos se acreditarán automáticamente en tu cuenta.</p>
+      </div>
+      <div class="g4">
+        <div class="stat amber"><div class="stat-val">1,250</div><div class="stat-lbl">Puntos acumulados</div></div>
+        <div class="stat"><div class="stat-val">8</div><div class="stat-lbl">Entregas registradas por puntos</div></div>
+        <div class="stat blue"><div class="stat-val">34.5 kg</div><div class="stat-lbl">kg RAEE entregados</div></div>
+        <div class="stat purple"><div class="stat-val">3</div><div class="stat-lbl">Recompensas canjeadas</div></div>
+      </div>
+      <div class="g2">
+        <div>
+          <div class="card" style="margin-bottom:14px;">
+            <div class="card-title">Mis Últimas Entregas <span style="font-size:11px;color:var(--green);cursor:pointer;" onclick="showC(3)">Ver todas →</span></div>
+            <table>
+              <thead><tr><th>Fecha</th><th>Dispositivo</th><th>Punto de entrega</th><th>Pts</th><th>Estado</th></tr></thead>
+              <tbody>
+                <tr><td>02/05/26</td><td>Laptop HP</td><td>Centro Cívico</td><td style="color:var(--green);font-weight:700;">+115</td><td><span class="chip green">✓ Acreditado</span></td></tr>
+                <tr><td>28/04/26</td><td>Smartphone</td><td>Mall Jardín Plaza</td><td style="color:var(--green);font-weight:700;">+20</td><td><span class="chip green">✓ Acreditado</span></td></tr>
+                <tr><td>20/04/26</td><td>Impresora</td><td>Éxito San Marcos</td><td style="color:var(--amber);font-weight:700;">+255</td><td><span class="chip amber">⏳ Verificando</span></td></tr>
+                <tr><td>15/04/26</td><td>Monitor LCD</td><td>Univ. del Valle</td><td style="color:var(--green);font-weight:700;">+240</td><td><span class="chip green">✓ Acreditado</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="card-title">¿Cómo realizar una entrega?</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;align-items:center;gap:10px;padding:10px;background:#F9FAFB;border-radius:8px;"><div style="width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">1</div><p style="font-size:12px;color:var(--text);">Ubica el punto de recolección más cercano en el <span style="color:var(--green);font-weight:600;cursor:pointer;" onclick="showC(2)">mapa</span></p></div>
+              <div style="display:flex;align-items:center;gap:10px;padding:10px;background:#F9FAFB;border-radius:8px;"><div style="width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">2</div><p style="font-size:12px;color:var(--text);">Lleva tu dispositivo RAEE al punto seleccionado</p></div>
+              <div style="display:flex;align-items:center;gap:10px;padding:10px;background:#F9FAFB;border-radius:8px;"><div style="width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">3</div><p style="font-size:12px;color:var(--text);">El <strong>administrador del punto</strong> registra tu dispositivo en el sistema</p></div>
+              <div style="display:flex;align-items:center;gap:10px;padding:10px;background:#F9FAFB;border-radius:8px;"><div style="width:28px;height:28px;border-radius:50%;background:var(--amber);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">4</div><p style="font-size:12px;color:var(--text);">¡Los puntos se acreditan automáticamente en tu cuenta!</p></div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card">
+            <div class="card-title">Progreso de Nivel</div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:5px;"><span style="font-size:12px;font-weight:700;color:var(--green);">Eco-Pro</span><span style="font-size:12px;color:var(--muted);">Eco-Elite</span></div>
+            <div class="progress-bar" style="margin-bottom:5px;"><div class="progress-fill-g" style="width:62.5%;"></div></div>
+            <p style="font-size:11px;color:var(--muted);">1,250 / 2,000 pts — faltan <strong>750 pts</strong></p>
+          </div>
+          <div class="card">
+            <div class="card-title">Acciones rápidas</div>
+            <div class="g3" style="gap:8px;">
+              <button onclick="showC(2)" style="padding:14px 8px;background:var(--green-light);border:1.5px solid var(--green);border-radius:8px;font-size:11px;font-weight:700;color:var(--green);cursor:pointer;">🗺 Ver mapa</button>
+              <button onclick="showC(4)" style="padding:14px 8px;background:var(--amber-light);border:1.5px solid var(--amber);border-radius:8px;font-size:11px;font-weight:700;color:#92400E;cursor:pointer;">🎁 Canjear</button>
+              <button onclick="showC(3)" style="padding:14px 8px;background:var(--blue-light);border:1.5px solid var(--blue);border-radius:8px;font-size:11px;font-weight:700;color:var(--blue);cursor:pointer;">📋 Historial</button>
+            </div>
+          </div>
+          <div style="background:var(--green-dark);border-radius:12px;padding:16px;color:#fff;">
+            <p style="font-size:11px;font-weight:700;color:var(--amber);margin-bottom:6px;">💡 Consejo Verde</p>
+            <p style="font-size:12px;color:rgba(255,255,255,0.85);line-height:1.6;">Un smartphone contiene hasta 60 minerales distintos. Llevarlo a un punto RAEE evita contaminación del suelo y la minería innecesaria.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- C2: MAPA CIUDADANO -->
+<div class="screen" id="c2">
+  <div class="sidebar-c">
+    <div class="s-logo"><h2>♻ EcoRAEE</h2><span>Portal Ciudadano</span></div>
+    <div class="nav">
+      <div class="nav-lbl">Mi cuenta</div>
+      <div class="nav-i" onclick="showC(1)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Mi Panel</div>
+      <div class="nav-i on"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 010 16c-4 0-8-4-8-8a8 8 0 018-8z"/></svg>Mapa de Puntos</div>
+      <div class="nav-i" onclick="showC(3)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg>Mis Entregas</div>
+      <div class="nav-i" onclick="showC(4)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2l3 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>Recompensas</div>
+      <div class="nav-i"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Mi Perfil</div>
+    </div>
+    <div class="s-foot"><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-c">LC</div><div><div style="font-size:12px;font-weight:700;color:#fff;">Leonardo C.</div><div style="font-size:10px;color:rgba(255,255,255,0.45);">Eco-Pro · 1,250 pts</div></div></div></div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <div><h1>Mapa de Puntos de Recolección</h1><p>Encuentra el punto más cercano a ti — Cali, Valle del Cauca</p></div>
+    </div>
+    <div class="content" style="display:flex;flex-direction:column;gap:12px;">
+      <div><input class="input" style="margin-bottom:8px;" placeholder="🔍  Buscar barrio o dirección en Cali...">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span style="background:var(--green);color:#fff;padding:4px 10px;border-radius:12px;font-size:11px;font-weight:600;">Todos</span>
+          <span style="background:#fff;color:var(--muted);padding:4px 10px;border-radius:12px;font-size:11px;border:1px solid var(--border);">Electrónicos</span>
+          <span style="background:#fff;color:var(--muted);padding:4px 10px;border-radius:12px;font-size:11px;border:1px solid var(--border);">Baterías</span>
+          <span style="background:#fff;color:var(--muted);padding:4px 10px;border-radius:12px;font-size:11px;border:1px solid var(--border);">Cables</span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 270px;gap:12px;flex:1;">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="map-area" style="flex:1;height:360px;">
+            <div class="road-h" style="top:42%;"></div><div class="road-h" style="top:66%;"></div>
+            <div class="road-v" style="left:35%;"></div><div class="road-v" style="left:62%;"></div>
+            <div class="pin" style="left:18%;top:30%;"><div class="pin-lbl">Centro Cívico</div><div class="pin-dot"></div></div>
+            <div class="pin" style="left:38%;top:20%;"><div class="pin-lbl">Jardín Plaza</div><div class="pin-dot"></div></div>
+            <div class="pin" style="left:64%;top:34%;"><div class="pin-lbl">Éxito S.M.</div><div class="pin-dot"></div></div>
+            <div class="pin" style="left:26%;top:54%;"><div class="pin-lbl">Bib. Dep.</div><div class="pin-dot"></div></div>
+            <div class="pin" style="left:72%;top:60%;"><div class="pin-lbl">Univ. Valle</div><div class="pin-dot"></div></div>
+            <div class="pin" style="left:40%;top:44%;"><div class="pin-lbl" style="color:var(--blue);">📍 Tú</div><div class="pin-dot user"></div></div>
+          </div>
+          <div class="card" style="padding:12px 16px;">
+            <p style="font-size:13px;font-weight:700;margin-bottom:3px;">📍 Centro Cívico Alcaldía de Cali — Seleccionado</p>
+            <p style="font-size:11px;color:var(--muted);margin-bottom:6px;">Cra. 1 No. 13-60, Centro · Abierto Lun–Vie 8am–6pm · <span style="color:var(--green);font-weight:600;">Abierto ahora</span></p>
+            <p style="font-size:11px;color:var(--muted);margin-bottom:8px;">Acepta: Laptops, Smartphones, Tablets, Monitores, Cables · Admin: <strong>María Fernández</strong></p>
+            <div style="display:flex;align-items:center;gap:6px;"><span class="chip green">Certificado MinAmbiente</span><span class="chip blue">Abierto ahora</span></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;overflow-y:auto;">
+          <p style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:2px;">5 puntos cercanos</p>
+          <p style="font-size:11px;color:var(--muted);margin-bottom:8px;">Ordenados por distancia desde tu ubicación</p>
+          <div style="background:var(--green-light);border:1.5px solid var(--green);border-radius:10px;padding:10px 12px;cursor:pointer;">
+            <p style="font-size:12px;font-weight:700;color:var(--green);">Centro Cívico</p>
+            <p style="font-size:10px;color:var(--muted);">0.3 km · 5 min · <span style="color:var(--green);font-weight:600;">Abierto</span></p>
+            <p style="font-size:10px;color:var(--muted);margin-top:2px;">Admin: María Fernández</p>
+          </div>
+          <div style="background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:10px 12px;cursor:pointer;">
+            <p style="font-size:12px;font-weight:700;">Mall Jardín Plaza</p>
+            <p style="font-size:10px;color:var(--muted);">0.8 km · 12 min · <span style="color:var(--green);font-weight:600;">Abierto</span></p>
+            <p style="font-size:10px;color:var(--muted);margin-top:2px;">Admin: Carlos Rivera</p>
+          </div>
+          <div style="background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:10px 12px;cursor:pointer;">
+            <p style="font-size:12px;font-weight:700;">Éxito San Marcos</p>
+            <p style="font-size:10px;color:var(--muted);">1.2 km · 18 min · <span style="color:var(--red);font-weight:600;">Cerrado</span></p>
+            <p style="font-size:10px;color:var(--muted);margin-top:2px;">Admin: Juan Pérez</p>
+          </div>
+          <div style="background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:10px 12px;cursor:pointer;">
+            <p style="font-size:12px;font-weight:700;">Bib. Departamental</p>
+            <p style="font-size:10px;color:var(--muted);">1.5 km · 22 min · <span style="color:var(--green);font-weight:600;">Abierto</span></p>
+          </div>
+          <div style="background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:10px 12px;cursor:pointer;">
+            <p style="font-size:12px;font-weight:700;">Univ. del Valle</p>
+            <p style="font-size:10px;color:var(--muted);">2.1 km · 30 min · <span style="color:var(--green);font-weight:600;">Abierto</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- C3: MIS ENTREGAS CIUDADANO -->
+<div class="screen" id="c3">
+  <div class="sidebar-c">
+    <div class="s-logo"><h2>♻ EcoRAEE</h2><span>Portal Ciudadano</span></div>
+    <div class="nav">
+      <div class="nav-i" onclick="showC(1)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Mi Panel</div>
+      <div class="nav-i" onclick="showC(2)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 010 16c-4 0-8-4-8-8a8 8 0 018-8z"/></svg>Mapa de Puntos</div>
+      <div class="nav-i on"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg>Mis Entregas</div>
+      <div class="nav-i" onclick="showC(4)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2l3 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>Recompensas</div>
+      <div class="nav-i"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Mi Perfil</div>
+    </div>
+    <div class="s-foot"><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-c">LC</div><div><div style="font-size:12px;font-weight:700;color:#fff;">Leonardo C.</div><div style="font-size:10px;color:rgba(255,255,255,0.45);">1,250 pts</div></div></div></div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <div><h1>Mis Entregas</h1><p>Historial completo de tus dispositivos RAEE entregados</p></div>
+      <div style="display:flex;gap:8px;align-items:center;"><span style="font-size:12px;color:var(--muted);">Total: 8 entregas · 34.5 kg</span></div>
+    </div>
+    <div class="content">
+      <div class="g4" style="margin-bottom:14px;">
+        <div class="stat"><div class="stat-val">8</div><div class="stat-lbl">Total entregas</div></div>
+        <div class="stat amber"><div class="stat-val">34.5 kg</div><div class="stat-lbl">kg reciclados</div></div>
+        <div class="stat blue"><div class="stat-val">1,250</div><div class="stat-lbl">Puntos ganados</div></div>
+        <div class="stat purple"><div class="stat-val">5</div><div class="stat-lbl">Puntos visitados</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Historial de Entregas
+          <div style="display:flex;gap:6px;"><input class="input" style="width:180px;" placeholder="Buscar..."><select class="input" style="width:130px;"><option>Todos los estados</option><option>Acreditado</option><option>Verificando</option></select></div>
+        </div>
+        <table>
+          <thead><tr><th>#</th><th>Fecha</th><th>Dispositivo</th><th>Peso</th><th>Punto de recolección</th><th>Registrado por</th><th>Puntos</th><th>Estado</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--muted);">#008</td><td>02/05/2026</td><td>Laptop HP Pavilion</td><td>2.3 kg</td><td>Centro Cívico Alcaldía</td><td style="font-size:11px;color:var(--muted);">María Fernández (Admin)</td><td style="color:var(--green);font-weight:700;">+115 pts</td><td><span class="chip green">✓ Acreditado</span></td></tr>
+            <tr><td style="color:var(--muted);">#007</td><td>28/04/2026</td><td>Smartphone Samsung</td><td>0.4 kg</td><td>Mall Jardín Plaza</td><td style="font-size:11px;color:var(--muted);">Carlos Rivera (Admin)</td><td style="color:var(--green);font-weight:700;">+20 pts</td><td><span class="chip green">✓ Acreditado</span></td></tr>
+            <tr><td style="color:var(--muted);">#006</td><td>20/04/2026</td><td>Impresora Epson</td><td>5.1 kg</td><td>Éxito San Marcos</td><td style="font-size:11px;color:var(--muted);">Juan Pérez (Admin)</td><td style="color:var(--amber);font-weight:700;">+255 pts</td><td><span class="chip amber">⏳ Verificando</span></td></tr>
+            <tr><td style="color:var(--muted);">#005</td><td>15/04/2026</td><td>Monitor LCD 24"</td><td>4.8 kg</td><td>Univ. del Valle</td><td style="font-size:11px;color:var(--muted);">Ana Gómez (Admin)</td><td style="color:var(--green);font-weight:700;">+240 pts</td><td><span class="chip green">✓ Acreditado</span></td></tr>
+            <tr><td style="color:var(--muted);">#004</td><td>08/03/2026</td><td>Tablet iPad</td><td>0.6 kg</td><td>Bib. Departamental</td><td style="font-size:11px;color:var(--muted);">Luis Torres (Admin)</td><td style="color:var(--green);font-weight:700;">+30 pts</td><td><span class="chip green">✓ Acreditado</span></td></tr>
+            <tr><td style="color:var(--muted);">#003</td><td>22/02/2026</td><td>Cables y cargadores</td><td>1.2 kg</td><td>Centro Cívico Alcaldía</td><td style="font-size:11px;color:var(--muted);">María Fernández (Admin)</td><td style="color:var(--green);font-weight:700;">+60 pts</td><td><span class="chip green">✓ Acreditado</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- C4: RECOMPENSAS CIUDADANO -->
+<div class="screen" id="c4">
+  <div class="sidebar-c">
+    <div class="s-logo"><h2>♻ EcoRAEE</h2><span>Portal Ciudadano</span></div>
+    <div class="nav">
+      <div class="nav-i" onclick="showC(1)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Mi Panel</div>
+      <div class="nav-i" onclick="showC(2)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/></svg>Mapa de Puntos</div>
+      <div class="nav-i" onclick="showC(3)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg>Mis Entregas</div>
+      <div class="nav-i on"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2l3 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>Recompensas</div>
+    </div>
+    <div class="s-foot"><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-c">LC</div><div><div style="font-size:12px;font-weight:700;color:#fff;">Leonardo C.</div><div style="font-size:10px;color:rgba(255,255,255,0.45);">1,250 pts</div></div></div></div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <div><h1>Centro de Recompensas</h1><p>Canjea tus puntos por premios y beneficios reales</p></div>
+      <span style="background:var(--amber);color:#fff;font-size:12px;font-weight:700;padding:5px 12px;border-radius:16px;">⭐ 1,250 pts disponibles</span>
+    </div>
+    <div class="content">
+      <div style="background:linear-gradient(135deg,var(--green-dark),var(--green));border-radius:12px;padding:18px;color:#fff;margin-bottom:14px;display:flex;align-items:center;gap:20px;">
+        <div style="width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:var(--amber);">EP</div>
+        <div style="flex:1;"><div style="display:flex;justify-content:space-between;margin-bottom:6px;"><p style="font-size:16px;font-weight:800;">Eco-Pro</p><p style="font-size:13px;opacity:0.7;">1,250 / 2,000 pts</p></div><div style="height:8px;background:rgba(255,255,255,0.2);border-radius:4px;overflow:hidden;"><div style="width:62.5%;height:100%;background:var(--amber);border-radius:4px;"></div></div><p style="font-size:11px;opacity:0.6;margin-top:4px;">750 pts para Eco-Elite</p></div>
+      </div>
+      <p style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px;">Catálogo de Recompensas</p>
+      <div class="g3" style="margin-bottom:14px;">
+        <div class="card" style="text-align:center;"><div style="width:48px;height:48px;border-radius:12px;background:var(--amber-light);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:22px;">🛒</div><p style="font-size:12px;font-weight:700;margin-bottom:2px;">Bono Supermercado</p><p style="font-size:10px;color:var(--muted);margin-bottom:8px;">$10.000 en Éxito y Carulla</p><p style="font-size:18px;font-weight:800;color:var(--amber);margin-bottom:10px;">500 pts</p><button class="btn btn-outline-green btn-sm" style="width:100%;">Canjear</button></div>
+        <div class="card" style="text-align:center;border-color:var(--green);"><div style="font-size:9px;font-weight:700;background:var(--green);color:#fff;padding:2px 8px;border-radius:10px;display:inline-block;margin-bottom:8px;">Popular</div><div style="width:48px;height:48px;border-radius:12px;background:var(--green-light);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:22px;">💳</div><p style="font-size:12px;font-weight:700;margin-bottom:2px;">Desc. 15% Alkosto</p><p style="font-size:10px;color:var(--muted);margin-bottom:8px;">Electrodomésticos seleccionados</p><p style="font-size:18px;font-weight:800;color:var(--amber);margin-bottom:10px;">200 pts</p><button class="btn btn-green btn-sm" style="width:100%;">Canjear</button></div>
+        <div class="card" style="text-align:center;"><div style="width:48px;height:48px;border-radius:12px;background:var(--green-light);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:22px;">🌳</div><p style="font-size:12px;font-weight:700;margin-bottom:2px;">Árbol a tu nombre</p><p style="font-size:10px;color:var(--muted);margin-bottom:8px;">Certificado de impacto ambiental</p><p style="font-size:18px;font-weight:800;color:var(--amber);margin-bottom:10px;">300 pts</p><button class="btn btn-green btn-sm" style="width:100%;">Canjear</button></div>
+        <div class="card" style="text-align:center;"><div style="width:48px;height:48px;border-radius:12px;background:#F5F3FF;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:22px;">🎓</div><p style="font-size:12px;font-weight:700;margin-bottom:2px;">Curso SENA Online</p><p style="font-size:10px;color:var(--muted);margin-bottom:8px;">Gestión ambiental certificado</p><p style="font-size:18px;font-weight:800;color:var(--amber);margin-bottom:10px;">150 pts</p><button class="btn btn-green btn-sm" style="width:100%;">Canjear</button></div>
+        <div class="card" style="text-align:center;opacity:0.7;"><div style="width:48px;height:48px;border-radius:12px;background:#F3F4F6;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:22px;">⚡</div><p style="font-size:12px;font-weight:700;margin-bottom:2px;">Descuento Energía Solar</p><p style="font-size:10px;color:var(--muted);margin-bottom:8px;">Celsia y Emcali</p><p style="font-size:18px;font-weight:800;color:var(--muted);margin-bottom:10px;">1,000 pts</p><button class="btn btn-sm" style="width:100%;background:#E5E7EB;color:var(--muted);">Puntos insuficientes</button></div>
+        <div class="card" style="text-align:center;opacity:0.7;"><div style="width:48px;height:48px;border-radius:12px;background:#F3F4F6;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:22px;">🎁</div><p style="font-size:12px;font-weight:700;margin-bottom:2px;">Kit Eco-Hogar</p><p style="font-size:10px;color:var(--muted);margin-bottom:8px;">Bolsas + compostador</p><p style="font-size:18px;font-weight:800;color:var(--muted);margin-bottom:10px;">750 pts</p><button class="btn btn-sm" style="width:100%;background:#E5E7EB;color:var(--muted);">Puntos insuficientes</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====================== ADMIN SCREENS ====================== -->
+
+<!-- A0: LOGIN ADMIN -->
+<div class="screen" id="a0">
+  <div class="login-split">
+    <div class="login-panel a-panel">
+      <div style="padding:44px 36px;">
+        <div style="width:50px;height:50px;background:#2563EB;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:20px;">
+          <svg width="26" height="26" fill="none" stroke="#fff" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h2 style="font-size:24px;font-weight:800;color:#fff;margin-bottom:4px;">EcoRAEE Admin</h2>
+        <p style="font-size:12px;color:rgba(255,255,255,0.5);margin-bottom:6px;">Portal de Administración de Puntos</p>
+        <div style="display:inline-block;background:#2563EB;color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:8px;margin-bottom:28px;">OPERADOR DE PUNTO</div>
+        <p style="font-size:13px;color:rgba(255,255,255,0.65);margin-bottom:24px;line-height:1.6;">Acceso exclusivo para administradores de puntos de recolección certificados por MinAmbiente.</p>
+        <div style="background:rgba(255,255,255,0.08);border-radius:10px;padding:14px;">
+          <p style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.5);margin-bottom:8px;">Como administrador puedes:</p>
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            <p style="font-size:12px;color:rgba(255,255,255,0.8);">✓ Registrar dispositivos RAEE recibidos</p>
+            <p style="font-size:12px;color:rgba(255,255,255,0.8);">✓ Acreditar puntos a los ciudadanos</p>
+            <p style="font-size:12px;color:rgba(255,255,255,0.8);">✓ Gestionar el inventario del punto</p>
+            <p style="font-size:12px;color:rgba(255,255,255,0.8);">✓ Ver reportes y estadísticas</p>
+          </div>
+        </div>
+      </div>
+      <div style="padding:20px 36px;background:rgba(0,0,0,0.2);">
+        <p style="font-size:10px;color:rgba(255,255,255,0.4);margin-bottom:4px;">¿Eres ciudadano?</p>
+        <button onclick="setRole('citizen')" style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.7);background:transparent;border:1px solid rgba(255,255,255,0.2);padding:7px 14px;border-radius:7px;cursor:pointer;">Ir al Portal Ciudadano →</button>
+      </div>
+    </div>
+    <div class="login-form">
+      <div class="form-box">
+        <div style="display:inline-block;background:var(--blue-light);color:var(--blue);font-size:10px;font-weight:700;padding:3px 10px;border-radius:8px;margin-bottom:12px;">ACCESO RESTRINGIDO</div>
+        <h2 style="font-size:22px;font-weight:800;color:var(--text);margin-bottom:4px;">Portal Administrador</h2>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:24px;">Ingresa con tus credenciales de operador asignadas</p>
+        <div style="margin-bottom:12px;"><label class="input-lbl">ID de Operador / Correo institucional</label><input class="input admin-focus" type="email" value="maria.fernandez@puntocivico.cali.gov.co"></div>
+        <div style="margin-bottom:6px;"><label class="input-lbl">Contraseña</label><input class="input" type="password" value="admin2026"></div>
+        <div style="margin-bottom:12px;"><label class="input-lbl">Punto de recolección asignado</label>
+          <select class="input"><option>Centro Cívico Alcaldía de Cali</option><option>Mall Jardín Plaza</option><option>Éxito San Marcos</option><option>Univ. del Valle</option></select>
+        </div>
+        <button class="btn btn-blue" onclick="showA(1)" style="width:100%;padding:12px;font-size:14px;margin-bottom:14px;">Ingresar como Administrador</button>
+        <div style="background:#FEF3C7;border:1px solid #FCD34D;border-radius:8px;padding:10px 12px;">
+          <p style="font-size:11px;color:#92400E;">⚠ Este portal es de uso exclusivo para operadores certificados. El acceso no autorizado está prohibido por la Ley 1672 de 2013.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- A1: PANEL ADMIN -->
+<div class="screen" id="a1">
+  <div class="sidebar-a">
+    <div class="s-logo"><h2>EcoRAEE Admin</h2><div class="role-badge">Centro Cívico</div></div>
+    <div class="nav">
+      <div class="nav-lbl">Gestión</div>
+      <div class="nav-i on" onclick="showA(1)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Panel del Punto</div>
+      <div class="nav-i" onclick="showA(2)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Registrar RAEE</div>
+      <div class="nav-i" onclick="showA(3)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8"/></svg>Inventario RAEE</div>
+      <div class="nav-i" onclick="showA(4)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>Ciudadanos / Puntos</div>
+      <div class="nav-lbl">Reportes</div>
+      <div class="nav-i"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Estadísticas</div>
+      <div class="nav-i"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg>Reportes</div>
+    </div>
+    <div class="s-foot"><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-a">MF</div><div><div style="font-size:12px;font-weight:700;color:#fff;">María Fernández</div><div style="font-size:10px;color:rgba(255,255,255,0.4);">Administradora · Centro Cívico</div></div></div></div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <div><h1>Panel del Punto de Recolección</h1><p>Centro Cívico Alcaldía de Cali · Cra. 1 No. 13-60 · Lunes 4 may 2026</p></div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span class="status-pill sp-green">● Punto Abierto</span>
+        <button class="btn btn-blue btn-sm" onclick="showA(2)">+ Registrar RAEE</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="g4">
+        <div class="stat blue"><div class="stat-val">23</div><div class="stat-lbl">RAEE recibidos hoy</div></div>
+        <div class="stat"><div class="stat-val">148.4 kg</div><div class="stat-lbl">kg gestionados hoy</div></div>
+        <div class="stat amber"><div class="stat-val">1,847</div><div class="stat-lbl">Pts acreditados hoy</div></div>
+        <div class="stat purple"><div class="stat-val">2,340</div><div class="stat-lbl">Total RAEE este mes</div></div>
+      </div>
+      <div class="g2">
+        <div>
+          <div class="card" style="margin-bottom:12px;">
+            <div class="card-title">Últimos RAEE Registrados <button class="btn btn-blue btn-sm" onclick="showA(2)">+ Nuevo</button></div>
+            <table>
+              <thead><tr><th>Hora</th><th>Ciudadano</th><th>Dispositivo</th><th>Peso</th><th>Pts acreditados</th><th>Estado</th></tr></thead>
+              <tbody>
+                <tr><td>14:35</td><td>Leonardo C.</td><td>Laptop HP Pavilion</td><td>2.3 kg</td><td style="color:var(--green);font-weight:700;">+115 pts</td><td><span class="chip green">✓ Acreditado</span></td></tr>
+                <tr><td>13:12</td><td>Andrea M.</td><td>Smartphone iPhone</td><td>0.2 kg</td><td style="color:var(--green);font-weight:700;">+10 pts</td><td><span class="chip green">✓ Acreditado</span></td></tr>
+                <tr><td>11:50</td><td>Sin cédula</td><td>Monitor CRT</td><td>8.6 kg</td><td style="color:var(--amber);font-weight:700;">—</td><td><span class="chip amber">⚠ Sin cuenta</span></td></tr>
+                <tr><td>10:22</td><td>Jorge P.</td><td>Impresora Epson</td><td>4.1 kg</td><td style="color:var(--green);font-weight:700;">+205 pts</td><td><span class="chip green">✓ Acreditado</span></td></tr>
+                <tr><td>09:08</td><td>Camila R.</td><td>Teclado + Mouse</td><td>0.8 kg</td><td style="color:var(--green);font-weight:700;">+40 pts</td><td><span class="chip green">✓ Acreditado</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="card-title">Capacidad del Punto</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:12px;font-weight:600;">Área disponible</span><span style="font-size:12px;color:var(--muted);">620 / 1,000 kg</span></div><div class="progress-bar"><div class="progress-fill-b" style="width:62%;"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:12px;font-weight:600;">Contenedores electrónicos</span><span style="font-size:12px;color:var(--green);font-weight:600;">7 / 10 disponibles</span></div><div class="progress-bar"><div class="progress-fill-g" style="width:70%;"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:12px;font-weight:600;">Contenedores baterías</span><span style="font-size:12px;color:var(--amber);font-weight:600;">2 / 5 disponibles</span></div><div class="progress-bar"><div style="width:40%;height:100%;background:var(--amber);border-radius:4px;"></div></div></div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card">
+            <div class="card-title">Cola de atención</div>
+            <div class="queue-item new"><div style="width:8px;height:8px;border-radius:50%;background:var(--blue);flex-shrink:0;"></div><div><p style="font-size:12px;font-weight:700;color:var(--blue);">Nuevo ciudadano esperando</p><p style="font-size:10px;color:var(--muted);">2 personas en fila — 14:38</p></div><button class="btn btn-blue btn-sm" onclick="showA(2)">Atender</button></div>
+            <div class="queue-item urgent"><div style="width:8px;height:8px;border-radius:50%;background:var(--red);flex-shrink:0;"></div><div><p style="font-size:12px;font-weight:700;color:var(--red);">Monitor CRT sin propietario</p><p style="font-size:10px;color:var(--muted);">Pendiente asignar ciudadano · 11:50</p></div><button class="btn btn-sm btn-outline-green">Resolver</button></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Alertas del sistema</div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div style="background:#FEF3C7;border-radius:8px;padding:9px 12px;border-left:3px solid var(--amber);"><p style="font-size:11px;font-weight:700;color:#92400E;">⚠ Contenedor de baterías casi lleno</p><p style="font-size:10px;color:#92400E;">Solicitar recolección antes de las 48h</p></div>
+              <div style="background:#EFF6FF;border-radius:8px;padding:9px 12px;border-left:3px solid var(--blue);"><p style="font-size:11px;font-weight:700;color:#1D4ED8;">📋 Reporte mensual pendiente</p><p style="font-size:10px;color:#1D4ED8;">Vence el 10 de mayo · 6 días restantes</p></div>
+              <div style="background:var(--green-light);border-radius:8px;padding:9px 12px;border-left:3px solid var(--green);"><p style="font-size:11px;font-weight:700;color:#166035;">✓ Punto certificado vigente</p><p style="font-size:10px;color:#166035;">Certificación MinAmbiente · Vence dic 2026</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- A2: REGISTRAR RAEE (ADMIN) -->
+<div class="screen" id="a2">
+  <div class="sidebar-a">
+    <div class="s-logo"><h2>EcoRAEE Admin</h2><div class="role-badge">Centro Cívico</div></div>
+    <div class="nav">
+      <div class="nav-lbl">Gestión</div>
+      <div class="nav-i" onclick="showA(1)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Panel del Punto</div>
+      <div class="nav-i on"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Registrar RAEE</div>
+      <div class="nav-i" onclick="showA(3)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8"/></svg>Inventario RAEE</div>
+      <div class="nav-i" onclick="showA(4)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Ciudadanos / Puntos</div>
+    </div>
+    <div class="s-foot"><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-a">MF</div><div><div style="font-size:12px;font-weight:700;color:#fff;">María Fernández</div><div style="font-size:10px;color:rgba(255,255,255,0.4);">Administradora</div></div></div></div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <div><h1>Registrar Dispositivo RAEE</h1><p>Centro Cívico · Ingresa los datos del dispositivo entregado por el ciudadano</p></div>
+      <div style="display:flex;gap:6px;align-items:center;"><span style="font-size:11px;color:var(--muted);">Registro #024 · 14:38</span></div>
+    </div>
+    <div class="content">
+      <!-- STEP INDICATOR -->
+      <div style="display:flex;align-items:center;margin-bottom:18px;">
+        <div style="display:flex;align-items:center;gap:6px;"><div style="width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;">1</div><span style="font-size:11px;font-weight:700;color:var(--blue);">Identificar Ciudadano</span></div>
+        <div style="flex:1;height:2px;background:var(--border);margin:0 8px;"></div>
+        <div style="display:flex;align-items:center;gap:6px;"><div style="width:26px;height:26px;border-radius:50%;background:#E5E7EB;color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;">2</div><span style="font-size:11px;font-weight:600;color:var(--muted);">Datos del Dispositivo</span></div>
+        <div style="flex:1;height:2px;background:var(--border);margin:0 8px;"></div>
+        <div style="display:flex;align-items:center;gap:6px;"><div style="width:26px;height:26px;border-radius:50%;background:#E5E7EB;color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;">3</div><span style="font-size:11px;font-weight:600;color:var(--muted);">Confirmar y Acreditar</span></div>
+      </div>
+      <div class="g2-r">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <!-- CITIZEN ID -->
+          <div class="card">
+            <div class="card-title">Paso 1: Identificar al Ciudadano</div>
+            <div style="display:flex;gap:8px;margin-bottom:12px;">
+              <input class="input admin-focus" style="flex:1;" value="1143256789" placeholder="Buscar por cédula o nombre...">
+              <button class="btn btn-blue">Buscar</button>
+            </div>
+            <!-- FOUND CITIZEN -->
+            <div class="id-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;"><div style="display:flex;align-items:center;gap:10px;"><div class="avatar av-c" style="width:40px;height:40px;font-size:14px;">LC</div><div><p style="font-size:14px;font-weight:700;">Leonardo Cajas Silva</p><p style="font-size:11px;opacity:0.65;">C.C. 1143256789 · Cali, Colombia</p></div></div><span style="background:rgba(255,255,255,0.15);color:#fff;font-size:10px;font-weight:700;padding:3px 8px;border-radius:8px;">Eco-Pro</span></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+                <div style="background:rgba(255,255,255,0.1);padding:8px;border-radius:6px;text-align:center;"><p style="font-size:16px;font-weight:700;">1,250</p><p style="font-size:9px;opacity:0.65;">Puntos actuales</p></div>
+                <div style="background:rgba(255,255,255,0.1);padding:8px;border-radius:6px;text-align:center;"><p style="font-size:16px;font-weight:700;">7</p><p style="font-size:9px;opacity:0.65;">Entregas previas</p></div>
+                <div style="background:rgba(255,255,255,0.1);padding:8px;border-radius:6px;text-align:center;"><p style="font-size:16px;font-weight:700;">31.2 kg</p><p style="font-size:9px;opacity:0.65;">kg entregados</p></div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+              <div style="width:8px;height:8px;border-radius:50%;background:var(--green);"></div>
+              <p style="font-size:12px;color:var(--green);font-weight:600;">Ciudadano verificado · Cuenta activa</p>
+            </div>
+          </div>
+          <!-- DEVICE DATA -->
+          <div class="card">
+            <div class="card-title">Paso 2: Datos del Dispositivo</div>
+            <p style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:6px;">Categoría del dispositivo *</p>
+            <div class="cat-grid" style="margin-bottom:12px;">
+              <div class="cat-btn on">Computadores</div>
+              <div class="cat-btn">Smartphones</div>
+              <div class="cat-btn">Impresoras</div>
+              <div class="cat-btn">TV / Monitor</div>
+              <div class="cat-btn">Baterías</div>
+              <div class="cat-btn">Cables</div>
+              <div class="cat-btn">Electrodom.</div>
+              <div class="cat-btn">Otro</div>
+            </div>
+            <div class="raee-form-grid">
+              <div><label class="input-lbl">Marca *</label><input class="input" value="HP" placeholder="Marca del dispositivo"></div>
+              <div><label class="input-lbl">Modelo</label><input class="input" value="Pavilion 15" placeholder="Modelo"></div>
+              <div><label class="input-lbl">Peso medido (kg) *</label><input class="input admin-focus" value="2.3" type="number" step="0.1"></div>
+              <div><label class="input-lbl">Número de serie</label><input class="input" value="5CD1234XYZ" placeholder="S/N si aplica"></div>
+            </div>
+            <div style="margin-bottom:10px;">
+              <label class="input-lbl">Estado físico del dispositivo *</label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;">
+                <button style="padding:5px 12px;border-radius:6px;border:1.5px solid #E5E7EB;font-size:11px;font-weight:600;background:#F9FAFB;color:var(--muted);cursor:pointer;">Funciona</button>
+                <button style="padding:5px 12px;border-radius:6px;border:1.5px solid var(--blue);font-size:11px;font-weight:600;background:var(--blue-light);color:var(--blue);cursor:pointer;">No funciona</button>
+                <button style="padding:5px 12px;border-radius:6px;border:1.5px solid #E5E7EB;font-size:11px;font-weight:600;background:#F9FAFB;color:var(--muted);cursor:pointer;">Dañado</button>
+                <button style="padding:5px 12px;border-radius:6px;border:1.5px solid #E5E7EB;font-size:11px;font-weight:600;background:#F9FAFB;color:var(--muted);cursor:pointer;">Incompleto</button>
+              </div>
+            </div>
+            <div><label class="input-lbl">Observaciones del operador</label><textarea class="input" rows="2" placeholder="Anota condiciones especiales, accesorios incluidos, etc."></textarea></div>
+          </div>
+        </div>
+        <!-- RIGHT PANEL -->
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card" style="background:#1E3A5F;border-color:#1E3A5F;">
+            <p style="font-size:11px;color:rgba(255,255,255,0.6);margin-bottom:6px;">Puntos a acreditar al ciudadano</p>
+            <p style="font-size:34px;font-weight:800;color:var(--amber);">+115 pts</p>
+            <p style="font-size:11px;color:rgba(255,255,255,0.55);margin-bottom:10px;">HP Pavilion · No funciona · 2.3 kg</p>
+            <div style="background:rgba(255,255,255,0.08);border-radius:8px;padding:10px;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:11px;color:rgba(255,255,255,0.65);">Base categoría:</span><span style="font-size:11px;color:#fff;font-weight:600;">100 pts</span></div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:11px;color:rgba(255,255,255,0.65);">Bonus peso (2.3kg):</span><span style="font-size:11px;color:#fff;font-weight:600;">+15 pts</span></div>
+              <div style="border-top:1px solid rgba(255,255,255,0.1);margin:6px 0;padding-top:6px;display:flex;justify-content:space-between;"><span style="font-size:11px;color:rgba(255,255,255,0.65);">Total:</span><span style="font-size:14px;color:var(--amber);font-weight:800;">115 pts</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Foto del dispositivo</div>
+            <div style="border:2px dashed var(--border);border-radius:10px;padding:20px;text-align:center;background:#F9FAFB;">
+              <p style="font-size:24px;margin-bottom:8px;">📷</p>
+              <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Toma una foto del dispositivo recibido como evidencia</p>
+              <button class="btn btn-outline-blue btn-sm">Tomar foto / Subir imagen</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Paso 3: Confirmar y Acreditar</div>
+            <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:8px;padding:10px 12px;margin-bottom:10px;">
+              <p style="font-size:11px;color:#166035;font-weight:600;">Al confirmar:</p>
+              <p style="font-size:11px;color:#166035;margin-top:3px;">✓ Se registra el dispositivo en el inventario</p>
+              <p style="font-size:11px;color:#166035;">✓ Se acreditan 115 pts a <strong>Leonardo Cajas</strong></p>
+              <p style="font-size:11px;color:#166035;">✓ Se notifica al ciudadano por correo</p>
+            </div>
+            <button class="btn btn-blue" onclick="showA(1)" style="width:100%;padding:12px;font-size:13px;margin-bottom:8px;">✓ Confirmar Registro y Acreditar Puntos</button>
+            <button class="btn btn-sm" style="width:100%;background:#F3F4F6;color:var(--muted);">Sin cuenta de usuario — Registrar sin puntos</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- A3: INVENTARIO RAEE -->
+<div class="screen" id="a3">
+  <div class="sidebar-a">
+    <div class="s-logo"><h2>EcoRAEE Admin</h2><div class="role-badge">Centro Cívico</div></div>
+    <div class="nav">
+      <div class="nav-lbl">Gestión</div>
+      <div class="nav-i" onclick="showA(1)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Panel del Punto</div>
+      <div class="nav-i" onclick="showA(2)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Registrar RAEE</div>
+      <div class="nav-i on"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8"/></svg>Inventario RAEE</div>
+      <div class="nav-i" onclick="showA(4)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Ciudadanos / Puntos</div>
+    </div>
+    <div class="s-foot"><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-a">MF</div><div><div style="font-size:12px;font-weight:700;color:#fff;">María Fernández</div><div style="font-size:10px;color:rgba(255,255,255,0.4);">Administradora</div></div></div></div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <div><h1>Inventario de RAEE</h1><p>Centro Cívico · 2,340 dispositivos registrados este mes</p></div>
+      <div style="display:flex;gap:8px;"><button class="btn btn-outline-blue btn-sm">Exportar CSV</button><button class="btn btn-blue btn-sm" onclick="showA(2)">+ Registrar nuevo</button></div>
+    </div>
+    <div class="content">
+      <div class="g4" style="margin-bottom:14px;">
+        <div class="stat blue"><div class="stat-val">2,340</div><div class="stat-lbl">Total registrados (mes)</div></div>
+        <div class="stat"><div class="stat-val">12,480 kg</div><div class="stat-lbl">kg gestionados (mes)</div></div>
+        <div class="stat amber"><div class="stat-val">117,200</div><div class="stat-lbl">Pts acreditados (mes)</div></div>
+        <div class="stat red"><div class="stat-val">42</div><div class="stat-lbl">Sin cuenta usuario</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Registro de Dispositivos RAEE
+          <div style="display:flex;gap:6px;">
+            <input class="input" style="width:160px;" placeholder="Buscar...">
+            <select class="input" style="width:130px;"><option>Todas las categorías</option><option>Computadores</option><option>Smartphones</option><option>Impresoras</option></select>
+            <select class="input" style="width:120px;"><option>Todos los estados</option><option>Acreditado</option><option>Sin usuario</option></select>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>#</th><th>Fecha / Hora</th><th>Ciudadano</th><th>Dispositivo</th><th>Categoría</th><th>Peso</th><th>Estado</th><th>Pts acreditados</th><th></th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--muted);font-size:11px;">#024</td><td>04/05 · 14:35</td><td>Leonardo C.</td><td>Laptop HP Pavilion</td><td><span class="chip blue">Computador</span></td><td>2.3 kg</td><td><span class="chip green">✓ Acreditado</span></td><td style="color:var(--green);font-weight:700;">+115</td><td><button class="btn btn-sm" style="background:#F3F4F6;color:var(--muted);">Ver</button></td></tr>
+            <tr><td style="color:var(--muted);font-size:11px;">#023</td><td>04/05 · 13:12</td><td>Andrea M.</td><td>Smartphone iPhone 11</td><td><span class="chip purple">Smartphone</span></td><td>0.2 kg</td><td><span class="chip green">✓ Acreditado</span></td><td style="color:var(--green);font-weight:700;">+10</td><td><button class="btn btn-sm" style="background:#F3F4F6;color:var(--muted);">Ver</button></td></tr>
+            <tr style="background:#FFF8F0;"><td style="color:var(--muted);font-size:11px;">#022</td><td>04/05 · 11:50</td><td style="color:var(--amber);font-weight:600;">Sin cédula</td><td>Monitor CRT 17"</td><td><span class="chip amber">TV/Monitor</span></td><td>8.6 kg</td><td><span class="chip amber">⚠ Sin usuario</span></td><td style="color:var(--muted);">—</td><td><button class="btn btn-blue btn-sm">Asignar</button></td></tr>
+            <tr><td style="color:var(--muted);font-size:11px;">#021</td><td>04/05 · 10:22</td><td>Jorge P.</td><td>Impresora Epson L355</td><td><span class="chip green">Impresora</span></td><td>4.1 kg</td><td><span class="chip green">✓ Acreditado</span></td><td style="color:var(--green);font-weight:700;">+205</td><td><button class="btn btn-sm" style="background:#F3F4F6;color:var(--muted);">Ver</button></td></tr>
+            <tr><td style="color:var(--muted);font-size:11px;">#020</td><td>04/05 · 09:08</td><td>Camila R.</td><td>Teclado + Mouse USB</td><td><span class="chip blue">Accesorios</span></td><td>0.8 kg</td><td><span class="chip green">✓ Acreditado</span></td><td style="color:var(--green);font-weight:700;">+40</td><td><button class="btn btn-sm" style="background:#F3F4F6;color:var(--muted);">Ver</button></td></tr>
+            <tr><td style="color:var(--muted);font-size:11px;">#019</td><td>03/05 · 16:44</td><td>Roberto S.</td><td>Batería laptop Samsung</td><td><span class="chip red">Batería</span></td><td>0.4 kg</td><td><span class="chip green">✓ Acreditado</span></td><td style="color:var(--green);font-weight:700;">+20</td><td><button class="btn btn-sm" style="background:#F3F4F6;color:var(--muted);">Ver</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- A4: CIUDADANOS Y ESTADÍSTICAS -->
+<div class="screen" id="a4">
+  <div class="sidebar-a">
+    <div class="s-logo"><h2>EcoRAEE Admin</h2><div class="role-badge">Centro Cívico</div></div>
+    <div class="nav">
+      <div class="nav-lbl">Gestión</div>
+      <div class="nav-i" onclick="showA(1)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Panel del Punto</div>
+      <div class="nav-i" onclick="showA(2)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Registrar RAEE</div>
+      <div class="nav-i" onclick="showA(3)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8"/></svg>Inventario RAEE</div>
+      <div class="nav-i on"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Ciudadanos / Puntos</div>
+    </div>
+    <div class="s-foot"><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-a">MF</div><div><div style="font-size:12px;font-weight:700;color:#fff;">María Fernández</div><div style="font-size:10px;color:rgba(255,255,255,0.4);">Administradora</div></div></div></div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <div><h1>Ciudadanos y Puntos de Recolección</h1><p>Gestión general del sistema EcoRAEE — Cali</p></div>
+    </div>
+    <div class="content">
+      <div class="g2" style="margin-bottom:14px;">
+        <div class="card">
+          <div class="card-title">Ciudadanos más activos este mes</div>
+          <table>
+            <thead><tr><th>#</th><th>Ciudadano</th><th>Entregas</th><th>kg</th><th>Nivel</th><th>Pts</th></tr></thead>
+            <tbody>
+              <tr><td style="font-weight:700;color:var(--amber);">1°</td><td>Andrea M.</td><td>12</td><td>48.2</td><td><span class="chip green">Eco-Elite</span></td><td style="font-weight:700;color:var(--green);">2,410</td></tr>
+              <tr><td style="font-weight:700;color:#9CA3AF;">2°</td><td>Jorge P.</td><td>9</td><td>36.5</td><td><span class="chip blue">Eco-Pro</span></td><td style="font-weight:700;color:var(--green);">1,825</td></tr>
+              <tr><td style="font-weight:700;color:#CD7F32;">3°</td><td>Leonardo C.</td><td>8</td><td>34.5</td><td><span class="chip blue">Eco-Pro</span></td><td style="font-weight:700;color:var(--green);">1,250</td></tr>
+              <tr><td>4°</td><td>Camila R.</td><td>6</td><td>22.1</td><td><span class="chip amber">Eco-Básico</span></td><td style="font-weight:700;color:var(--green);">880</td></tr>
+              <tr><td>5°</td><td>Roberto S.</td><td>4</td><td>14.8</td><td><span class="chip amber">Eco-Básico</span></td><td style="font-weight:700;color:var(--green);">592</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">Puntos de Recolección — Red Cali</div>
+          <table>
+            <thead><tr><th>Punto</th><th>Admin</th><th>RAEE mes</th><th>Estado</th></tr></thead>
+            <tbody>
+              <tr><td style="font-weight:600;">Centro Cívico</td><td style="font-size:11px;color:var(--muted);">María F.</td><td>2,340</td><td><span class="chip green">Abierto</span></td></tr>
+              <tr><td style="font-weight:600;">Mall Jardín Plaza</td><td style="font-size:11px;color:var(--muted);">Carlos R.</td><td>1,890</td><td><span class="chip green">Abierto</span></td></tr>
+              <tr><td style="font-weight:600;">Éxito San Marcos</td><td style="font-size:11px;color:var(--muted);">Juan P.</td><td>1,540</td><td><span class="chip red">Cerrado hoy</span></td></tr>
+              <tr><td style="font-weight:600;">Bib. Departamental</td><td style="font-size:11px;color:var(--muted);">Luis T.</td><td>980</td><td><span class="chip green">Abierto</span></td></tr>
+              <tr><td style="font-weight:600;">Univ. del Valle</td><td style="font-size:11px;color:var(--muted);">Ana G.</td><td>1,240</td><td><span class="chip green">Abierto</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Resumen de Impacto Ambiental — Mayo 2026</div>
+        <div class="g4">
+          <div style="text-align:center;padding:14px;background:#F0FDF4;border-radius:10px;"><p style="font-size:24px;font-weight:800;color:var(--green);">7,990</p><p style="font-size:11px;color:var(--muted);margin-top:2px;">Dispositivos RAEE gestionados</p></div>
+          <div style="text-align:center;padding:14px;background:var(--blue-light);border-radius:10px;"><p style="font-size:24px;font-weight:800;color:var(--blue);">38,540 kg</p><p style="font-size:11px;color:var(--muted);margin-top:2px;">kg de RAEE reciclados</p></div>
+          <div style="text-align:center;padding:14px;background:var(--amber-light);border-radius:10px;"><p style="font-size:24px;font-weight:800;color:#92400E;">394,800</p><p style="font-size:11px;color:var(--muted);margin-top:2px;">Puntos acreditados a ciudadanos</p></div>
+          <div style="text-align:center;padding:14px;background:var(--purple-light);border-radius:10px;"><p style="font-size:24px;font-weight:800;color:var(--purple);">1,243</p><p style="font-size:11px;color:var(--muted);margin-top:2px;">Ciudadanos activos este mes</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end app-shell -->
+
+<script>
+let currentRole = 'citizen';
+
+function setRole(role) {
+  currentRole = role;
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.role-btn.' + role).classList.add('active');
+  document.getElementById('citizen-tabs').style.display = role === 'citizen' ? 'flex' : 'none';
+  document.getElementById('admin-tabs').style.display = role === 'admin' ? 'flex' : 'none';
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(role === 'citizen' ? 'c0' : 'a0').classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('#' + (role === 'citizen' ? 'citizen' : 'admin') + '-tabs .tab-btn').classList.add('active');
+}
+
+function showC(idx) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('c' + idx).classList.add('active');
+  document.querySelectorAll('#citizen-tabs .tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+}
+
+function showA(idx) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('a' + idx).classList.add('active');
+  document.querySelectorAll('#admin-tabs .tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+}
+</script>
+</body>
+</html>
